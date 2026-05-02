@@ -52,16 +52,17 @@ abstract class Person{
 }
 
 class Client extends Person{
+    private static int idCounterC = 1001;
     private MembershipType membershipType;
     private double balance;
     private ArrayList<TrainingType> completedTrainings = new ArrayList<>();
     public Client(String name ,
-                  String id,
                   MembershipType membershipType,
                   double balance){
-        super(name, id);
+        super(name, "C-" + idCounterC);
         this.membershipType = membershipType;
         this.balance = balance;
+        idCounterC++;
     }
 
     public boolean subscriptionLevel(int requiredPriority){
@@ -82,7 +83,7 @@ class Client extends Person{
         System.out.printf("Your Clients Name - %s\n " +
                         "Your Id - %s\n " +
                         "Your Membership Type - %s\n " +
-                        "Your balance - %f\n",
+                        "Your balance - %.2f\n",
                 name ,
                 id ,
                 membershipType ,
@@ -98,18 +99,19 @@ class Client extends Person{
 }
 
 class Trainer extends Person{
+    private static int idCounterT = 7001;
     private TrainingType specialization;
     private boolean isVip;
     private double hourlyRate;
     public Trainer(String name ,
-                   String id ,
                    TrainingType specialization,
                    boolean isVip ,
                    double hourlyRate){
-        super(name, id);
+        super(name, "T-" + idCounterT);
         this.specialization = specialization;
         this.isVip = isVip;
         this.hourlyRate = hourlyRate;
+        idCounterT++;
     }
 
 
@@ -191,7 +193,7 @@ class Gym implements GymOperations{
         }
 
         if(trainer.isVip() && !client.subscriptionLevel(3)){
-            System.out.printf("Access Denied: Coach: %s is VIP. Please upgrape your membership to Premium\n", trainer.getName());
+            System.out.printf("Access Denied: Coach: %s is VIP. Please upgrade your membership to Premium\n", trainer.getName());
             return false;
         }
 
@@ -208,10 +210,14 @@ class Gym implements GymOperations{
         return true;
     }
 
-    public void showAllMembers(){
+    public void showAllClients(){
         System.out.printf("--- Clients of %s ---\n", gymName);
         for (Client c : clients) c.showInfo();
 
+
+    }
+
+    public void showAllTrainers(){
         System.out.printf("--- Trainers of %s ---\n", gymName);
         for (Trainer t : trainers) t.showInfo();
     }
@@ -221,15 +227,7 @@ public class Main {
     public static void main(String[] args) {
         Scanner userInput = new Scanner(System.in);
         Gym myGym = new Gym("Iron Gym");
-
-        myGym.hireCoach(new Trainer("Mike", "T1", TrainingType.POWERLIFTING , true , 300));
-        myGym.hireCoach(new Trainer("Adam", "T2", TrainingType.CARDIO , false , 150));
-        myGym.hireCoach(new Trainer("Alex", "T3", TrainingType.YOGA, false , 250));
-
-        myGym.registration(new Client("Ruslan", "C1", MembershipType.BASIC , 100));
-        myGym.registration(new Client("Den" , "C2", MembershipType.PREMIUM, 250));
-        myGym.registration(new Client("Sasha", "C3", MembershipType.GOLD, 600));
-
+        
         int choice = 0;
         while (choice != 6) {
             System.out.println("\n--- Gym Management System ---");
@@ -252,9 +250,6 @@ public class Main {
                 case 1:
                     System.out.print("Please enter your clients name: ");
                     String clientsName = userInput.nextLine();
-
-                    System.out.print("Please enter you id: ");
-                    String clientsId = userInput.nextLine();
 
                     System.out.print("Please enter your balance: ");
                     double balance = Double.parseDouble(userInput.nextLine());
@@ -279,7 +274,9 @@ public class Main {
                             selectedType = MembershipType.BASIC;
                             break;
                     }
-                    myGym.registration(new Client(clientsName , clientsId , selectedType , balance));
+                    Client newClient = new Client(clientsName, selectedType , balance);
+                    myGym.registration(newClient);
+                    System.out.println("Registration is successfully! Your System ID is: " + newClient.getId());
                     break;
 
                 case 2:
@@ -287,33 +284,59 @@ public class Main {
                     System.out.print("Please enter your name: ");
                     String trainersName = userInput.nextLine();
 
-                    System.out.print("Please enter your id: ");
-                    String trainersId = userInput.nextLine();
-
                     System.out.print("Please enter your hourly rate: ");
                     double trainersHourlyRate = Double.parseDouble(userInput.nextLine());
 
                     System.out.println("Please choose your membership type: ");
                     System.out.println("YOGA | CROSSFIT | POWERLIFTING | CARDIO" );
                     System.out.print("Your choice: ");
-                    String type = userInput.nextLine().toUpperCase();
-                    TrainingType trainersSelectedType = TrainingType.CARDIO ;
+                    String type = userInput.nextLine().toUpperCase().trim();
+                    TrainingType trainersSelectedType = TrainingType.CARDIO;
                     switch (type){
-                        case "YOGA": trainersSelectedType = TrainingType.YOGA; break;
-                        case "CROSSFIT": trainersSelectedType = TrainingType.CARDIO; break;
-                        case "POWERLIFTING": trainersSelectedType = TrainingType.POWERLIFTING; break;
-                        case "CARDIO": trainersSelectedType = TrainingType.CARDIO; break;
+                        case "YOGA":
+                        case "1":
+                            trainersSelectedType = TrainingType.YOGA;
+                            System.out.println("Selected YOGA");
+                            break;
+                        case "CROSSFIT":
+                        case "2":
+                            trainersSelectedType = TrainingType.CARDIO;
+                            System.out.println("Selected CARDIO");
+                            break;
+                        case "POWERLIFTING":
+                        case "3":
+                            trainersSelectedType = TrainingType.POWERLIFTING;
+                            System.out.println("Selected POWERLIFTING");
+                            break;
+                        case "CARDIO":
+                        case "4":
+                            trainersSelectedType = TrainingType.CARDIO;
+                            System.out.println("Selected CARDIO");
+                            break;
                     }
 
                     System.out.println("Is VIP?");
                     boolean isVip = Boolean.parseBoolean(userInput.nextLine());
                     String status = isVip ? "VIP" : "Standard Coach";
                     System.out.printf("Your status %b\n",status);
-                    myGym.hireCoach(new Trainer(trainersName , trainersId , trainersSelectedType ,isVip, trainersHourlyRate));
+                    Trainer newTrainer = new Trainer(trainersName , trainersSelectedType ,isVip, trainersHourlyRate);
+                    myGym.hireCoach(newTrainer);
+                    System.out.println("Registration is successfully! Your System ID is: " + newTrainer.getId());
                     break;
 
                 case 3:
-                    myGym.showAllMembers();
+                    System.out.println("Please select an option: ");
+                    System.out.println("1: Clients | 2: Trainers");
+                    System.out.print("Your choice: ");
+                    int clinetsOrTrainers = Integer.parseInt(userInput.nextLine());
+                    switch (clinetsOrTrainers){
+                        case 1:
+                            myGym.showAllClients();
+                            break;
+                        case 2:
+                            myGym.showAllTrainers();
+                            break;
+                    }
                     break;
 
                 case 4:
