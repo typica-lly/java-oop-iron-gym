@@ -74,8 +74,26 @@ class Client extends Person{
         System.out.printf("Your Training Type - %s | Your trainer - %s\n",type.getTrainingType() , trainer.getName());
     }
 
+    public void showTrainingHistory(){
+        System.out.printf("--- Training History For %s ---\n", name);
+        if (completedTrainings.isEmpty()) System.out.println("No trainings recorded yet!");
+        else {
+            for (int i = 0; i < completedTrainings.size(); i++) {
+                System.out.printf("Completed trainings : %d , Training type: %s\n", (i+1), completedTrainings.get(i).getTrainingType());
+            }
+        }
+    }
+
     public void deductBalance(double amount){
-        this.balance += amount;
+        this.balance -= amount;
+    }
+
+    public MembershipType getMembershipType() {
+        return membershipType;
+    }
+
+    public void setMembershipType(MembershipType membershipType){
+        this.membershipType = membershipType;
     }
 
     @Override
@@ -186,7 +204,6 @@ class Gym implements GymOperations{
         Client client = findClient(clientId);
         Trainer trainer = findTrainer(trainerId);
 
-
         if (client == null || trainer == null){
             System.out.println("Error: Client or Trainer not found");
             return false;
@@ -198,16 +215,15 @@ class Gym implements GymOperations{
         }
 
         double price = trainer.getHourlyRate();
-        if (client.getBalance() < price){
+        if (client.getBalance() >= price){
+            client.deductBalance(price);
+            client.recordTraining(trainer.getSpecialization(), trainer);
+            System.out.printf("Success! Training booked with: %s. Training cost: %.2f. New balance: %.2f\n", trainer.getName(), price, client.getBalance());
+            return true;
+        }else {
             System.out.printf("Denied: Insufficient funds. Training cost: %.2f. Your balance: %.2f\n",price , client.getBalance());
             return false;
         }
-
-        client.deductBalance(price);
-        client.recordTraining(trainer.getSpecialization(), trainer);
-
-        System.out.printf("Success! Training booked with: %s. Training cost: %.2f\n", trainer.getName(), price);
-        return true;
     }
 
     public void showAllClients(){
@@ -227,16 +243,18 @@ public class Main {
     public static void main(String[] args) {
         Scanner userInput = new Scanner(System.in);
         Gym myGym = new Gym("Iron Gym");
-        
+
         int choice = 0;
-        while (choice != 6) {
+        while (choice != 8) {
             System.out.println("\n--- Gym Management System ---");
             System.out.println("1. Register New Client");
             System.out.println("2. Hire New Coach");
             System.out.println("3. Show All Members");
             System.out.println("4. Book Training Session");
             System.out.println("5. Top up Client Balance");
-            System.out.println("6. Exit");
+            System.out.println("6. Show Training History");
+            System.out.println("7. Change your membership");
+            System.out.println("8. Exit");
             System.out.print("Select an option: ");
 
             try {
@@ -257,16 +275,19 @@ public class Main {
                     System.out.println("Please choose your Membership Type: ");
                     System.out.println("1-BASIC | 2-GOLD | 3-PREMIUM");
                     System.out.print("Your choice: ");
-                    int typeChoice = Integer.parseInt(userInput.nextLine());
+                    String typeChoice = userInput.nextLine().trim();
                     MembershipType selectedType;
                     switch (typeChoice) {
-                        case 1:
+                        case "1":
+                        case "Basic":
                             selectedType = MembershipType.BASIC;
                             break;
-                        case 2:
+                        case "2":
+                        case "Gold":
                             selectedType = MembershipType.GOLD;
                             break;
-                        case 3:
+                        case "3":
+                        case "Premium":
                             selectedType = MembershipType.PREMIUM;
                             break;
                         default:
@@ -315,8 +336,11 @@ public class Main {
                             break;
                     }
 
-                    System.out.println("Is VIP?");
-                    boolean isVip = Boolean.parseBoolean(userInput.nextLine());
+
+                    System.out.print("Is VIP?(Yes or No): ");
+                    String vipInput = userInput.nextLine().trim();
+
+                    boolean isVip = vipInput.equalsIgnoreCase("yes");
                     String status = isVip ? "VIP" : "Standard Coach";
                     System.out.printf("Your status %b\n",status);
                     Trainer newTrainer = new Trainer(trainersName , trainersSelectedType ,isVip, trainersHourlyRate);
@@ -325,11 +349,11 @@ public class Main {
                     break;
 
                 case 3:
-                    System.out.println("Please select an option: ");
+                    System.out.println("--Please select an option--");
                     System.out.println("1: Clients | 2: Trainers");
                     System.out.print("Your choice: ");
-                    int clinetsOrTrainers = Integer.parseInt(userInput.nextLine());
-                    switch (clinetsOrTrainers){
+                    int clientOrTrainer = Integer.parseInt(userInput.nextLine());
+                    switch (clientOrTrainer){
                         case 1:
                             myGym.showAllClients();
                             break;
@@ -340,7 +364,7 @@ public class Main {
                     break;
 
                 case 4:
-                    System.out.print("Enter Client ID: ");
+                    System.out.print("Enter your client ID: ");
                     String clientId = userInput.nextLine();
                     System.out.print("Enter Coach ID: ");
                     String trainerId = userInput.nextLine();
@@ -366,6 +390,47 @@ public class Main {
                     break;
 
                 case 6:
+                    System.out.print("Enter Clients ID to see history: ");
+                    String historyId = userInput.nextLine();
+                    Client historyClient = myGym.findClient(historyId);
+                    if (historyClient != null) historyClient.showTrainingHistory();
+                    else System.out.println("Client not found!");
+                    break;
+                case 7:
+                    System.out.print("Enter clients Id to change membership: ");
+                    String idToChange = userInput.nextLine().trim();
+                    Client tragetClient = myGym.findClient(idToChange);
+
+                    if (tragetClient != null){
+                        System.out.println("Current membership " + tragetClient.getMembershipType());
+                        System.out.println("Choose new Membership type");
+                        System.out.println("1- Basic | 2- Gold | 3- Premium");
+                        System.out.print("Your choice: ");
+                        String newChoice = userInput.nextLine().trim();
+                        MembershipType newType = null;
+
+                        switch (newChoice) {
+                            case "1": newType = MembershipType.BASIC;
+                                break;
+                            case "2": newType = MembershipType.GOLD;
+                                break;
+                            case "3": newType = MembershipType.PREMIUM;
+                                break;
+                            default:
+                                System.out.println("Invalid choice. Operation canceled");
+                        }
+
+                        if (newType != null){
+                            tragetClient.setMembershipType(newType);
+                            System.out.printf("Success! Client %s now has %s membership.\n",
+                                    tragetClient.getName() ,
+                                    newType);
+                        }else {
+                            System.out.printf("Client with %sID to change not found!", idToChange );
+                        }
+                        break;
+                    }
+                case 8:
                     System.out.println("Exiting... Have a great workout!");
                     break;
 
